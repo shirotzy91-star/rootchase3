@@ -1,0 +1,28 @@
+name: Build mod
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Unzip and build
+        run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z" -d unpacked; done
+          SRC=$(dirname "$(find . -type d -path '*/src/main' | head -n 1)")
+          test -d "$SRC/main/java" || { echo "Mod code not found. Upload rootchase.zip"; exit 1; }
+          git clone --depth 1 https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle.git mdk
+          rm -rf mdk/src/main/java/com/example/examplemod
+          cp -r "$SRC/." mdk/src/
+          cd mdk
+          sed -i 's/^mod_id=.*/mod_id=rootchase/' gradle.properties
+          sed -i 's/^mod_group_id=.*/mod_group_id=com.example.rootchase/' gradle.properties
+          chmod +x gradlew
+          ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootchase-jar
+          path: mdk/build/libs/*.jar
